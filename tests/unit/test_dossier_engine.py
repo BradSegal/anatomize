@@ -36,7 +36,13 @@ from anatomize.dossiers import (
     parse_dossier,
     parse_dossier_request,
 )
-from anatomize.evidence import ContentClass, RepositoryEvidence, canonical_evidence_bytes
+from anatomize.evidence import (
+    ContentClass,
+    EvidenceArtifactError,
+    RepositoryEvidence,
+    canonical_evidence_bytes,
+    parse_evidence,
+)
 from anatomize.sessions import (
     ArtifactRole,
     BudgetBinding,
@@ -799,8 +805,18 @@ def test_legacy_and_future_dossier_artifacts_fail_closed(
         parser(raw)
 
 
-def test_context_loads_normalized_evidence_from_a_valid_session_bundle() -> None:
+@pytest.mark.parametrize("over_standalone_limit", [False, True])
+def test_context_loads_normalized_evidence_from_a_valid_session_bundle(
+    over_standalone_limit: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
     evidence = _after_evidence()
+    if over_standalone_limit:
+        # Lower the standalone default rather than build 64 MiB of evidence.
+        limit = len(canonical_evidence_bytes(evidence)) - 1
+        assert parse_evidence.__kwdefaults__ is not None
+        monkeypatch.setitem(parse_evidence.__kwdefaults__, "max_bytes", limit)
+        with pytest.raises(EvidenceArtifactError, match="limit is"):
+            parse_evidence(canonical_evidence_bytes(evidence))
     state = build_state_manifest(
         evidence,
         source_state_id="state:after",

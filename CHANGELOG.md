@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- Read back every evidence artifact a review session can hold. Dossiers refused
+  session evidence over 64 MiB, the limit for a standalone evidence file, while
+  the session itself accepts 128 MiB.
+
 ## 2.1.1 - 2026-09-11
 
 ### Fixed
