@@ -9,6 +9,7 @@ from anatomize._errors import AnatomizeError
 from anatomize.dossiers.slicing import DossierSource, build_dossier_source, source_identity
 from anatomize.evidence import EvidenceArtifactError, RepositoryEvidence, parse_evidence
 from anatomize.sessions import ArtifactRole, ReviewSessionBundle, ReviewSessionManifest, SessionOmission
+from anatomize.sessions.models import MAX_DECODED_ARTIFACT_BYTES
 
 
 class DossierContextError(AnatomizeError):
@@ -61,7 +62,10 @@ class DossierContext:
             if artifact.role is not ArtifactRole.NORMALIZED_EVIDENCE:
                 continue
             try:
-                evidence = parse_evidence(blobs[artifact.artifact_id].decoded())
+                # A session may hold a larger artifact than a standalone evidence file.
+                evidence = parse_evidence(
+                    blobs[artifact.artifact_id].decoded(), max_bytes=MAX_DECODED_ARTIFACT_BYTES
+                )
             except (EvidenceArtifactError, ValueError) as error:
                 raise DossierContextError(
                     "normalized_evidence_invalid",
